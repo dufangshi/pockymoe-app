@@ -13,8 +13,8 @@ android {
         applicationId = "com.remotecodex.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 16
-        versionName = "0.3.9"
+        versionCode = 17
+        versionName = "0.3.10"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
     }
