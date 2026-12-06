@@ -795,7 +795,18 @@ unready app for teardown. Windows shortcuts use native SendKeys after focusing a
 main-window HWND (process activation can choose the pet instead); Mac tests invoke the built menu command without requiring OS automation
 permissions. The separate menu test includes Electron's role default accelerators.
 
-Quit marks the window manager as quitting before other cleanup and ignores later
+Quit runs in two passes (`src/main/quit.ts`). The first `before-quit` is always
+cancelled while delivered alerts flush and every page gets a synthetic
+`beforeunload`; nothing is marked quitting or disposed in that pass, and other
+`before-quit` listeners ignore an event whose `defaultPrevented` is set. If a page
+holds unsaved work (an edited workspace file, a dirty environment form), Quit asks
+first: Cancel keeps a fully working app, Quit continues. A page that does not answer
+within 1.5 s is not a refusal. In the second pass an unload veto is overridden,
+because Electron otherwise cancels the quit silently after the tray and pet were
+disposed, leaving a process with no UI that only Force Quit could end; a 5-second
+watchdog exits if the confirmed quit still does not finish. `quit.e2e.ts` covers
+the confirmation, a page that refuses only the real unload, and an unresponsive page.
+The real quit marks the window manager as quitting before other cleanup and ignores later
 activation events, so an activation cannot reopen a background window during
 shutdown. `shutdown.e2e.ts` covers that ordering. Readiness failures report only
 window/runtime state and URL paths, never environment values or Web contents.

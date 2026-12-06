@@ -45,8 +45,9 @@ export function configureUpdates(allowed = (): boolean => true): void {
   const focus = (): void => { void updates.check('focus'); };
   powerMonitor.on('resume', wake);
   app.on('browser-window-focus', focus);
-  stop = () => { clearInterval(interval); powerMonitor.removeListener('resume', wake); app.removeListener('browser-window-focus', focus); updates.dispose(); };
-  app.once('before-quit', () => stop?.());
+  const quitting = (event: Electron.Event): void => { if (!event.defaultPrevented) stop?.(); };
+  stop = () => { clearInterval(interval); powerMonitor.removeListener('resume', wake); app.removeListener('browser-window-focus', focus); app.removeListener('before-quit', quitting); updates.dispose(); };
+  app.on('before-quit', quitting);
 }
 export async function checkUpdate(showMessage: ShowMessage = nativeMessage): Promise<void> {
   if (!app.isPackaged) { await showMessage({ title: 'Pockymoe', message: t('开发版本不检查更新'), detail: t('安装打包版本后可从 GitHub Releases 获取更新。'), buttons: [t('好')] }); return; }

@@ -7,7 +7,7 @@ vi.mock('electron', async () => {
 });
 vi.mock('../src/main/updateCore', () => ({ UpdateService: class { check = mocks.check; dispose = mocks.dispose; } }));
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.resetModules(); vi.clearAllMocks(); });
-it('checks at startup, hourly, resume and window focus; cleans all listeners on quit', async () => {
+it('checks at startup, hourly, resume and window focus; cleans all listeners on the real quit only', async () => {
   vi.useFakeTimers();
   for (const name of ['__UPDATER_PUBLIC_KEY__', '__UPDATER_FEED__']) vi.stubGlobal(name, 'fixture');
   vi.stubGlobal('__UPDATER_TEST_BUILD__', true);
@@ -22,7 +22,11 @@ it('checks at startup, hourly, resume and window focus; cleans all listeners on 
   mocks.check.mockResolvedValueOnce('deferred');
   const showMessage = vi.fn();
   await checkUpdate(showMessage); expect(showMessage).not.toHaveBeenCalled();
-  (app as unknown as EventEmitter).emit('before-quit');
+  // The quit gate cancels a first pass while it checks for unsaved work; the user may keep the app.
+  (app as unknown as EventEmitter).emit('before-quit', { defaultPrevented: true });
+  (app as unknown as EventEmitter).emit('browser-window-focus'); expect(mocks.check).toHaveBeenLastCalledWith('focus');
+  expect(mocks.dispose).not.toHaveBeenCalled();
+  (app as unknown as EventEmitter).emit('before-quit', { defaultPrevented: false });
   const count = mocks.check.mock.calls.length;
   await vi.advanceTimersByTimeAsync(3600_000);
   (app as unknown as EventEmitter).emit('browser-window-focus');

@@ -220,9 +220,9 @@ jobs:
           } elseif ($env:CHECK_MODE -eq 'pet') {
             pnpm exec playwright test test/petWork.e2e.ts --grep 'clicking the pet|working:|summary' --project=electron --reporter=list
           } elseif ($env:CHECK_MODE -eq 'desktop-pet') {
-            pnpm exec playwright test test/petWork.e2e.ts test/shell.e2e.ts test/realWeb.e2e.ts --grep 'real Web main \(classic light\)|clicking the pet|working:|summary|one language across surfaces \(classic light\)|split origins bridge' --project=electron --reporter=list
+            pnpm exec playwright test test/petWork.e2e.ts test/shell.e2e.ts test/realWeb.e2e.ts test/quit.e2e.ts --grep 'real Web main \(classic light\)|clicking the pet|working:|summary|one language across surfaces \(classic light\)|split origins bridge|quit with unsaved work|confirmed quit|unresponsive page' --project=electron --reporter=list
           } else {
-            pnpm exec playwright test test/connection.e2e.ts test/startup.e2e.ts test/shutdown.e2e.ts test/shell.e2e.ts test/realWeb.e2e.ts --grep 'real Web main \(classic light\)|typed relay|cold-window readiness|startup|shutdown|one language across surfaces \(classic light\)|split origins bridge' --project=electron --reporter=list
+            pnpm exec playwright test test/connection.e2e.ts test/startup.e2e.ts test/shutdown.e2e.ts test/quit.e2e.ts test/shell.e2e.ts test/realWeb.e2e.ts --grep 'real Web main \(classic light\)|typed relay|cold-window readiness|startup|shutdown|quit with unsaved work|confirmed quit|unresponsive page|one language across surfaces \(classic light\)|split origins bridge' --project=electron --reporter=list
           }
       - name: Build contact sheets from original captures
         if: always() && env.CHECK_MODE == 'full'

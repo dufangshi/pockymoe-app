@@ -11,7 +11,7 @@ test('quit cannot reopen a main window through a late activation event', async (
   const address = server.address(); if (!address || typeof address === 'string') throw new Error('Fixture port missing');
   const profile = mkdtempSync(join(tmpdir(), 'pockymoe-quit-'));
   const env: Record<string, string> = {};
-  for (const key of ['PATH', 'HOME', 'TMPDIR', 'USER', 'LOGNAME', 'SystemRoot', 'WINDIR', 'TEMP', 'TMP', 'USERPROFILE', 'APPDATA', 'LOCALAPPDATA', 'ComSpec', 'PATHEXT']) if (process.env[key]) env[key] = process.env[key]!;
+  for (const key of ['PATH', 'HOME', 'TMPDIR', 'USER', 'LOGNAME', 'DISPLAY', 'XAUTHORITY', 'SystemRoot', 'WINDIR', 'TEMP', 'TMP', 'USERPROFILE', 'APPDATA', 'LOCALAPPDATA', 'ComSpec', 'PATHEXT']) if (process.env[key]) env[key] = process.env[key]!;
   Object.assign(env, { POCKYMOE_DESKTOP_E2E: '1', POCKYMOE_DESKTOP_USER_DATA: profile, POCKYMOE_DESKTOP_WEB_ORIGIN: `http://127.0.0.1:${address.port}`, POCKYMOE_DESKTOP_RELAY_ORIGIN: `http://127.0.0.1:${address.port}` });
   const app = await electron.launch({ ...(process.env.POCKYMOE_PACKAGED_EXECUTABLE ? { executablePath: process.env.POCKYMOE_PACKAGED_EXECUTABLE, args: [] } : { args: [resolve('.')] }), env });
   const proof = join(profile, 'quit-proof.json');
