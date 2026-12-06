@@ -23,7 +23,7 @@ export async function registerApns(settings: SettingsStore, windows: Windows): P
       clearTimeout(retry);
       retry = setTimeout(() => { void registerApns(settings, windows); }, 500);
     });
-    app.on('before-quit', () => clearTimeout(retry));
+    app.on('before-quit', event => { if (!event.defaultPrevented) clearTimeout(retry); });
   }
   registering = true;
   try {

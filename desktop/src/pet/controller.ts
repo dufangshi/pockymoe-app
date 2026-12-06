@@ -1218,7 +1218,9 @@ export function createPetController(deps: PetControllerDeps, benchmark?: { quad:
     if (Number.isFinite(next)) deadlineTimer = setTimeout(emit, Math.max(1, next - now));
   }
   // Stop native-window polling before Electron begins destroying those windows.
-  const beforeQuit = (): void => {
+  const beforeQuit = (event: Electron.Event): void => {
+    // The app's quit gate cancels a first pass to check unsaved work; the user may still keep the app.
+    if (event.defaultPrevented) return;
     quitting = true;
     dispose(false);
   };
@@ -1237,7 +1239,7 @@ export function createPetController(deps: PetControllerDeps, benchmark?: { quad:
   const nativeClosed = (): void => dispose();
   glass.on('close', closeGlass);
   window.on('close', closeSprite);
-  app.once('before-quit', beforeQuit);
+  app.on('before-quit', beforeQuit);
   window.once('closed', nativeClosed);
   glass.once('closed', nativeClosed);
   const devUrl = process.env.ELECTRON_RENDERER_URL;

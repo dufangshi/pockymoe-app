@@ -14,10 +14,12 @@ import {
   protocol,
   powerMonitor,
   shell,
+  webContents,
   type IpcMainEvent,
   type IpcMainInvokeEvent,
 } from 'electron';
 import { localFileMatches } from './platform';
+import { QuitGate, refusesUnload } from './quit';
 import { createWriteStream } from 'node:fs';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -84,8 +86,9 @@ async function bootstrap(): Promise<void> {
         window.setMenuBarVisibility(false);
       });
     let windows: Windows | undefined;
-    app.on('before-quit', () => {
-      if (windows) windows.quitting = true;
+    app.on('before-quit', (event) => {
+      // The quit gate cancels the first pass to check for unsaved work; only the real quit counts.
+      if (windows && !event.defaultPrevented) windows.quitting = true;
     });
     let activateToast: ((url: string) => boolean) | undefined;
     const openLink = (url: string): void => {
@@ -728,18 +731,36 @@ async function bootstrap(): Promise<void> {
           if (manager.relay.size) manager.focusMain();
           else manager.createLocal('relay');
         });
-        let alertsFlushed = false, flushingAlerts = false;
-        app.on('before-quit', event => {
-          if (!alertsFlushed) {
-            event.preventDefault();
-            if (!flushingAlerts) {
-              flushingAlerts = true;
-              // An already-settled flush resolves inside this dispatch, and Electron drops a quit that is
-              // nested in a prevented one: windows and tray close but the process stays. Quit on a later turn.
-              void hub.flush().finally(() => { alertsFlushed = true; setImmediate(() => app.quit()); });
-            }
-            return;
-          }
+        const quitGate = new QuitGate({
+          flush: () => hub.flush(),
+          refusing: async () => {
+            const open = BrowserWindow.getAllWindows().filter((window) => !window.isDestroyed());
+            const answers = await Promise.all(open.map((window) => refusesUnload(window)));
+            return open.filter((_window, index) => answers[index]);
+          },
+          confirm: async (refusing) => {
+            const target = refusing.find((window) => !window.isDestroyed());
+            if (target) { if (target.isMinimized()) target.restore(); target.show(); target.focus(); }
+            const { response } = await showMessageBox({
+              type: 'warning',
+              title: 'Pockymoe',
+              message: t('退出 Pockymoe？'),
+              detail: t('有未保存的更改，退出后会丢失。'),
+              buttons: [t('取消'), t('退出')],
+              defaultId: 0,
+              cancelId: 0,
+              dangerId: 1,
+            });
+            return response === 1;
+          },
+          quit: () => app.quit(),
+          exit: () => app.exit(0),
+        });
+        app.prependListener('before-quit', quitGate.beforeQuit);
+        app.on('web-contents-created', (_event, contents) => contents.on('will-prevent-unload', quitGate.overrideUnloadVeto));
+        for (const contents of webContents.getAllWebContents()) contents.on('will-prevent-unload', quitGate.overrideUnloadVeto);
+        app.on('before-quit', (event) => {
+          if (event.defaultPrevented) return;
           manager.quitting = true;
           presence.dispose();
           messages.dispose();
